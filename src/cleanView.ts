@@ -7,8 +7,8 @@
  * ([R-TEXT-009](../docs/requirements.md#r-text-009), decision 27). The text
  * editor of the view edits the clean text of the file
  * ([src/notes/clean.ts](notes/clean.ts)): the text without the start markers,
- * the references, the definitions of the notes and the comment of the format,
- * so that the line breaks, the cursor, the word moves, search and copy behave
+ * the references, the definitions of the notes and the comments of the format,
+ * also of the other tools of nimblescape (decision 89), so that the line breaks, the cursor, the word moves, search and copy behave
  * as in a file without notes. A file system of the extension (scheme
  * `markdownnotes`) gives the text editor the clean text, and the extension
  * writes each change of it into the document of the file at once, which keeps
@@ -28,7 +28,8 @@
  * other extensions name through the API, such as the citations of nimblescape
  * Markdown Paper. "Format Document" of the view writes them.
  *
- * A Markdown file with notes always opens in the view, and so does a paper
+ * A Markdown file with notes, or with the comment of the format of a tool of
+ * nimblescape, always opens in the view, and so does a paper
  * document of nimblescape Markdown Paper (a front matter with the key
  * `layout`), also without notes, so that the rules of its front matter apply
  * (decision 61): each text editor of such a file that shows becomes the view,
@@ -39,6 +40,7 @@
  * it is until its tab closes.
  */
 
+import { findFormatComments } from '@nimblescape/markdowntext';
 import * as vscode from 'vscode';
 import { registerFrontMatterEditing } from './frontMatterEditing';
 import { highlightStyles } from './noteEditor';
@@ -51,6 +53,13 @@ import type { SelectedNotes } from './selectedNotes';
 
 /** cleanScheme is the scheme of the documents of the clean editing view. */
 export const cleanScheme = 'markdownnotes';
+
+/**
+ * formatComments finds the comments of the format of the tools of nimblescape in the lines of a file with
+ * `findFormatComments` of the library nimblescape Markdown, for example the comment of the course module, which the view
+ * hides as the comment of the format of Notes (decision 89).
+ */
+const formatComments: BlockFinder = (lines) => findFormatComments(lines).map(({ first, last }) => ({ first, last }));
 
 /** cleanCommands are the commands of the clean editing view. */
 export const cleanCommands = { openWithMarkup: 'nimblescape.markdownNotes.openWithMarkup' };
@@ -412,22 +421,24 @@ export class CleanView implements vscode.FileSystemProvider, vscode.Disposable {
 
   /**
    * optionsOf returns the options of the projection of a file that the view reads anew: the definitions of the standard
-   * footnotes that have a reference are hidden while the side view shows the footnotes.
+   * footnotes that have a reference are hidden while the side view shows the footnotes, and the blocks and markers of
+   * other extensions and the comments of the format of the tools always.
    * @param file - The URI of the file.
    */
   private optionsOf(file: vscode.Uri): Options {
-    return { ...(this.showsFootnotes(file) ? { footnotes: true } : {}), blocks: this.blocks, markers: this.markers };
+    return { ...(this.showsFootnotes(file) ? { footnotes: true } : {}), blocks: this.blocks, markers: this.markers, formats: formatComments };
   }
 
   /**
    * belongsInView tells whether the file of a text opens in the view: a text with the markup of notes (a start marker, a
-   * reference or a definition of a note, or the comment of the format; an anchor of a figure or a table; or a block or a
-   * marker that another extension hides), or a paper document, also without notes, so that the rules of its front
+   * reference or a definition of a note, or the comment of the format; an anchor of a figure or a table; the comment of
+   * the format of another tool of nimblescape, such as the course module (decision 89); or a block or a marker that
+   * another extension hides), or a paper document, also without notes, so that the rules of its front
    * matter apply (decision 61).
    * @param text - The text.
    */
   private belongsInView(text: string): boolean {
-    return isPaperDocument(text) || project(text, { blocks: this.blocks, markers: this.markers }).hidden.length > 0;
+    return isPaperDocument(text) || project(text, { blocks: this.blocks, markers: this.markers, formats: formatComments }).hidden.length > 0;
   }
 
   /**
@@ -1037,7 +1048,7 @@ export class CleanView implements vscode.FileSystemProvider, vscode.Disposable {
 
   /**
    * switchable tells whether the text editor of a document becomes the view: a Markdown file with notes, with the
-   * comment of the format, or a paper document, that the extension can change. The text editor of a file that opens in
+   * comment of the format of Notes or of another tool (decision 89), or a paper document, that the extension can change. The text editor of a file that opens in
    * the editor of a whole file becomes the view too, for example after "Open Text Editor to the Side" or "Reopen Editor
    * With", so that each text editor of such a file keeps the front matter read-only and the markup hidden (decision 72).
    * @param document - The document.

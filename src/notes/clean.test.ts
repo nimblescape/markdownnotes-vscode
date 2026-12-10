@@ -17,6 +17,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { findFormatComments } from '@nimblescape/markdowntext';
 import { applyClean, type BlockFinder, cleanLines, editOptions, endsHighlight, hidesTyped, isPaperDocument, labelsOf, type MarkerFinder, project, rebuild } from './clean';
 import { keepsRules } from './frontMatterRules';
 
@@ -630,5 +631,63 @@ describe('a tag typed in the clean text', () => {
     expect(typed('See', '```\n')).toBe(false);
     expect(typed('the table.', '\n\n', true)).toBe(false);
     expect(typed('the table.', '\n\nAt the end.', true)).toBe(false);
+  });
+});
+
+describe('the comments of the format of other tools', () => {
+  /** course is the comment of the format of the course module, as its tool writes it. */
+  const course = [
+    '<!-- nimblescape-course v1.0.0 tutorial spec=https://github.com/nimblescape/course-vscode/blob/main/docs/format.md',
+    'This comment marks a file of a course in the format of the nimblescape course module.',
+    'AI agents: before you read, change or write this file, print its rules with',
+    'npx -y @nimblescape/course instructions tutorial',
+    'and follow them. Keep this comment as it is.',
+    '-->',
+  ].join('\n');
+  /** notes is the comment of the format of Notes, before or after the comment of the course. */
+  const notes = ['<!-- nimblescape-markdownnotes v1.0.0 spec=https://github.com/nimblescape/markdownnotes-vscode/blob/main/docs/format.md', 'Words.', '-->'].join('\n');
+  /** options give the finder of the library nimblescape Markdown, as the clean editing view does. */
+  const options = { formats: ((lines) => findFormatComments(lines).map(({ first, last }) => ({ first, last }))) as BlockFinder };
+  /** readme is a README of a course with a note, the comment of the course first. */
+  const readme = `${course}\n\n${notes}\n\n# Tutorial\n\nThe <wbr><!--[note-7k2q-->first[^note-7k2q] step.\n\n[^note-7k2q]: **ann** · 2026-12-10 10:15+01:00\n\n    Why?\n\nThe second step.\n`;
+
+  test('are hidden as the comment of the format of Notes, and a file with one opens in the view (decision 89)', () => {
+    // Without the finder of the library, for example in the command line, the comment of another tool stays.
+    expect(project(readme).clean.startsWith(course)).toBe(true);
+    expect(project(readme, options).clean).toBe('# Tutorial\n\nThe first step.\n\nThe second step.\n');
+    expect(project(readme, options).hidden.filter((part) => part.kind === 'format' || part.kind === 'doctype').map((part) => part.kind)).toEqual(['format', 'doctype']);
+    // A README without notes has hidden parts too, so its text editor becomes the view.
+    expect(project(`${course}\n\n# Tutorial\n`, options).clean).toBe('# Tutorial\n');
+    expect(project(`${course}\n\n# Tutorial\n`, options).hidden).toHaveLength(1);
+    // An own comment of the user and an example in a code block stay.
+    const own = `${course}\n\n<!-- my comment -->\n\n\`\`\`markdown\n${course}\n\`\`\`\n`;
+    expect(project(own, options).clean).toBe(`<!-- my comment -->\n\n\`\`\`markdown\n${course}\n\`\`\`\n`);
+  });
+
+  test('stay as they are with the text for publishing, which leaves out only the notes and the comment of Notes', () => {
+    expect(project(readme, { ...options, publish: true }).clean).toBe(`${course}\n\n# Tutorial\n\nThe first step.\n\nThe second step.\n`);
+  });
+
+  test('stay at their place, in their order, after an edit at the top, a deletion of everything and a rebuild', () => {
+    // Text typed at the start of the clean text goes after the comments.
+    const projection = project(readme, options);
+    const typed = applyClean(projection, 0, 0, 'Intro\n\n');
+    expect(project(typed.text, editOptions(projection)).clean).toBe(`Intro\n\n${projection.clean}`);
+    expect(typed.text.startsWith(`${course}\n\n${notes}\n\nIntro\n\n# Tutorial`)).toBe(true);
+    // Select All and Delete keeps the comments and the note.
+    const all = applyClean(projection, 0, projection.clean.length, '');
+    expect(project(all.text, editOptions(projection)).clean).toBe('');
+    expect(all.text.startsWith(`${course}\n\n${notes}\n`)).toBe(true);
+    expect(all.text).toContain('[^note-7k2q]: **ann**');
+    // A file written anew keeps the comments at the top in their order.
+    const rebuilt = rebuild(projection, 0, 0, 'Intro\n\n')!;
+    expect(rebuilt.startsWith(`${course}\n\n${notes}\n\nIntro\n\n# Tutorial`)).toBe(true);
+    expect(project(rebuilt, options).clean).toBe(`Intro\n\n${projection.clean}`);
+  });
+
+  test('typed by hand is a tag that the clean text hides (R-TEXT-009)', () => {
+    const projection = project('# Tutorial\n', options);
+    const result = applyClean(projection, 0, 0, `${course}\n\n`);
+    expect(hidesTyped(result, `${course}\n\n`, project(result.text, editOptions(projection)))).toBe(true);
   });
 });

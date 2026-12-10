@@ -891,6 +891,16 @@ file at once, and keeps each note at its text:
   with standard footnotes and no notes opens in its own text editor, with
   its definitions.
 
+- The view also leaves out the comments of the format of the other tools of
+  nimblescape, for example
+  `<!-- nimblescape-course v1.0.0 tutorial spec=… -->` of the course module,
+  as the comment of the format of Notes, with the blank line after each
+  ([R-SRC-004](https://github.com/nimblescape/markdown/blob/main/docs/source.md#r-src-004)
+  of nimblescape Markdown, [decision 89](#decisions)). The tool that owns
+  such a comment writes it: an edit never deletes it, text typed at the
+  start of the view goes after it, and a text for publishing
+  ([R-HIDE-004](#r-hide-004)) keeps it. The Markdown Editor hides the same
+  comments and keeps them at their place.
 - The view also leaves out the blocks at the end of a file and the markers
   in its lines that other extensions hide through the API
   ([R-GEN-012](#r-gen-012)), such as the database of the sources and the
@@ -997,8 +1007,9 @@ file at once, and keeps each note at its text:
 - The tags that the view hides come only from the slash commands and the
   formatter ([decision 78](#decisions)): the markup of the notes, the
   anchors of the figures, tables and sections, the markers of the values of
-  the front matter, the comments of the listings, the comment of the format,
-  and the markers and blocks of other extensions, such as the start marker
+  the front matter, the comments of the listings, the comments of the
+  format, also of the other tools, and the markers and blocks of other
+  extensions, such as the start marker
   of `/research` and the database of the sources of nimblescape Markdown
   Paper. Each tag in a comment that a tool writes is hidden; a comment that
   the user writes stays in the text. Text typed or pasted that the view
@@ -1051,7 +1062,8 @@ file at once, and keeps each note at its text:
   the file of the link: in its view when it has notes, else in its own text
   editor.
 
-A Markdown file with notes, or with the comment of the format, that does not
+A Markdown file with notes, or with the comment of the format of Notes or of
+another tool of nimblescape ([decision 89](#decisions)), that does not
 open in the editor of a whole file always opens in the view, and so does
 such a paper document of nimblescape Markdown Paper, a
 Markdown file whose YAML front matter has the key `layout`, also without
@@ -3173,7 +3185,7 @@ notes:
 
 ## Decisions
 
-Hannes decided these questions from 2026-10-28 to 2026-11-09. The
+Hannes decided these questions from 2026-10-28 to 2026-12-10. The
 requirements above follow them.
 
 1. **Storage of answers** ([R-NOTE-004](#r-note-004)): one note holds the
@@ -3942,6 +3954,17 @@ requirements above follow them.
     front matter and the anchor of a caption whose whole line goes, as the
     Markdown Editor deletes them with their text. The other choice was to
     delete locked parts as a whole, with their hidden tags.
+89. **The comments of the format of the other tools are hidden**
+    ([R-TEXT-009](#r-text-009)): the library nimblescape Markdown finds the
+    comment of the format of each tool of nimblescape, for example of the
+    course module
+    ([R-SRC-004](https://github.com/nimblescape/markdown/blob/main/docs/source.md#r-src-004)
+    of nimblescape Markdown), so that Notes has no code of another tool.
+    The Text Editor and the Markdown Editor hide these comments and keep
+    them as they are, as they hide the comment of the format of Notes, and
+    a Markdown file with such a comment opens in the Text Editor of Notes.
+    The other choices were to show these comments gray and read-only, and
+    to let each tool give its comment to Notes through the API.
 
 ---
 

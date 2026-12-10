@@ -374,6 +374,22 @@ describe('nimblescape Markdown Notes', () => {
     await waitFor(() => (real()?.getText() === paper.replace('A paper', 'The A paper').replace('A text', 'Now A text') ? true : undefined), 'the change in the file');
   });
 
+  it('opens a README of a course without notes in the clean editing view, which hides the comment of the format of the course and keeps it (R-TEXT-009, decision 89)', async () => {
+    const file = vscode.Uri.file(path.join(folder, `test-${++count}.md`));
+    const course = '<!-- nimblescape-course v1.0.0 tutorial spec=https://github.com/nimblescape/course-vscode/blob/main/docs/format.md\nKeep this comment as it is.\n-->\n\n';
+    const readme = `${course}# Tutorial\n\nThe first step.\n`;
+    fs.writeFileSync(file.fsPath, readme);
+    await vscode.commands.executeCommand('vscode.open', file);
+    const view = await viewOf(file);
+    assert.equal(view.document.getText(), '# Tutorial\n\nThe first step.\n');
+    const real = () => vscode.workspace.textDocuments.find((document) => document.uri.toString() === file.toString());
+    // Text typed at the start of the view goes after the comment, and Select All with Delete keeps the comment.
+    await view.edit((edit) => edit.insert(new vscode.Position(0, 0), 'Intro\n\n'));
+    await waitFor(() => (real()?.getText() === `${course}Intro\n\n# Tutorial\n\nThe first step.\n` ? true : undefined), 'the text after the comment in the file');
+    await view.edit((edit) => edit.delete(new vscode.Range(view.document.positionAt(0), view.document.positionAt(view.document.getText().length))));
+    await waitFor(() => (real()?.getText().startsWith(course.trimEnd()) && view.document.getText() === '' ? true : undefined), 'the comment kept in the file');
+  });
+
   it('keeps the generated parts read-only in the clean editing view, and lets "Format Document" of the view write them (R-TEXT-009, decision 74)', async () => {
     const file = vscode.Uri.file(path.join(folder, `test-${++count}.md`));
     const text = `Figure 3: A cat<a id="fig-cat"></a>\n\n![A cat](cat.png)\n\nSee [Figure 3](#fig-cat) here.\n\n${note}`;

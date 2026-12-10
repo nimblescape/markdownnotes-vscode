@@ -9,7 +9,9 @@
  * no markup of notes. VS Code counts every character of a line for the line
  * breaks and the cursor, also a hidden one, so the text editor edits a text
  * without the markup: without the start markers, the references, the
- * definitions of the notes, the comment of the format, the anchors of the
+ * definitions of the notes, the comment of the format, the comments of the
+ * format of the other tools of nimblescape, for example of the course module,
+ * which the library nimblescape Markdown finds (decision 89), the anchors of the
  * figures and tables ([R-XREF-001](../../docs/requirements.md#r-xref-001)), the
  * markers of the values of the front matter
  * ([R-XREF-004](../../docs/requirements.md#r-xref-004)), the comments of the
@@ -38,7 +40,7 @@
  * the edit, so that the two texts never drift apart.
  */
 
-import { findDoctype, frontMatterEnd } from './doctype';
+import { type Doctype, findDoctype, frontMatterEnd } from './doctype';
 import { findFields } from './fields';
 import { anchorsOf, findItems } from './figures';
 import { firstReferences, readFootnotes } from './footnotes';
@@ -49,8 +51,8 @@ import { type Note, type Range, read, readNotes } from './notes';
  * HiddenKind is the kind of a hidden part of the file: the start marker and the reference of a note, the anchor of a
  * figure, a table or a section, the start and the end marker of a value of the front matter, the `[` and the `](…)`
  * of the link of the caption of a listing, and a marker of another extension are in a line of text;
- * the definition of a note, the definition of a standard footnote, the comment of the format, the comment of a listing
- * and a block of another extension are whole lines.
+ * the definition of a note, the definition of a standard footnote, the comment of the format, the comment of the format
+ * of another tool, the comment of a listing and a block of another extension are whole lines.
  */
 export type HiddenKind =
   | 'marker'
@@ -64,6 +66,7 @@ export type HiddenKind =
   | 'definition'
   | 'footnote'
   | 'doctype'
+  | 'format'
   | 'listing'
   | 'block';
 
@@ -109,10 +112,16 @@ export interface Options {
   /** markers finds the markers that other extensions hide. */
   markers?: MarkerFinder;
   /**
+   * formats finds the comments of the format of the tools of nimblescape, for example of the course module: the clean
+   * editing view gives `findFormatComments` of the library nimblescape Markdown, so that Notes has no code of another
+   * tool. The clean text leaves them out as the comment of the format of Notes.
+   */
+  formats?: BlockFinder;
+  /**
    * publish leaves out every note, also one without a reference or with the label of an earlier note, and of the rest
    * only the comment of the format: the text without notes for publishing
-   * ([R-HIDE-004](../../docs/requirements.md#r-hide-004)). The anchors, the values of the front matter and the
-   * listings stay.
+   * ([R-HIDE-004](../../docs/requirements.md#r-hide-004)). The anchors, the values of the front matter, the
+   * listings and the comments of the format of the other tools stay.
    */
   publish?: boolean;
 }
@@ -159,6 +168,7 @@ export const editOptions = ({ options, footnotes }: Projection): Options => ({
   ...(options.footnotes ? { footnotes: true, only: footnotes } : {}),
   ...(options.blocks ? { blocks: options.blocks } : {}),
   ...(options.markers ? { markers: options.markers } : {}),
+  ...(options.formats ? { formats: options.formats } : {}),
 });
 
 /**
@@ -174,13 +184,34 @@ const lineStarts = (text: string): number[] => {
 };
 
 /**
- * mergedKind returns the kind of two hidden parts that overlap and so become one: the comment of the format, else a
- * block of another extension, else the definitions of standard footnotes when both are such, else definitions.
+ * mergedKind returns the kind of two hidden parts that overlap and so become one: the comment of the format, else the
+ * comment of the format of another tool, else a block of another extension, else the definitions of standard footnotes
+ * when both are such, else definitions.
  * @param a - The kind of the first part.
  * @param b - The kind of the second part.
  */
 const mergedKind = (a: HiddenKind, b: HiddenKind): HiddenKind =>
-  a === 'doctype' || b === 'doctype' ? 'doctype' : a === 'block' || b === 'block' ? 'block' : a === 'footnote' && b === 'footnote' ? 'footnote' : 'definition';
+  a === 'doctype' || b === 'doctype'
+    ? 'doctype'
+    : a === 'format' || b === 'format'
+      ? 'format'
+      : a === 'block' || b === 'block'
+        ? 'block'
+        : a === 'footnote' && b === 'footnote'
+          ? 'footnote'
+          : 'definition';
+
+/**
+ * otherFormats returns the comments of the format of the other tools of nimblescape in the lines of a file, for example
+ * of the course module, which the clean text leaves out as the comment of the format of Notes
+ * ([the comments of the format](https://github.com/nimblescape/markdown/blob/main/docs/source.md#r-src-004) of
+ * nimblescape Markdown, decision 89): each comment that the finder returns, without the comment of the format of Notes.
+ * @param lines - The lines of the file.
+ * @param doctype - The comment of the format of Notes in the lines, if any.
+ * @param finder - Finds the comments of the format of the tools.
+ */
+const otherFormats = (lines: readonly string[], doctype: Doctype | undefined, finder: BlockFinder | undefined): Block[] =>
+  blocksOf(lines, finder).filter(({ first, last }) => !doctype || last < doctype.start || first > doctype.end);
 
 /**
  * blocksOf returns the blocks of the lines of a file that other extensions hide, in the order of the file: only blocks
@@ -222,10 +253,10 @@ const markersOf = (lines: readonly string[], finder: MarkerFinder | undefined): 
 
 /**
  * project returns the clean text of the text of a file: without the start markers, the references and the definitions
- * of its notes, without the comment of the format, the anchors of the figures and tables, the comments of the listings
+ * of its notes, without the comment of the format and the comments of the format of the other tools, the anchors of the figures and tables, the comments of the listings
  * and the links of their captions, and the blocks and the markers of other extensions; with the option
  * `footnotes`, also without the definitions of the standard footnotes that have a reference; with the option `publish`,
- * without every note and the comment of the format only. A definition goes with one blank line after it, so that the blocks
+ * without every note and the comment of the format of Notes only. A definition goes with one blank line after it, so that the blocks
  * around it keep one blank line between them; at the end of the file it goes with the blank lines before it. Only a
  * note or a footnote with a reference is hidden: the other parts of the form of a note, and a definition without a
  * reference, stay in the text, where the user sees them.
@@ -240,15 +271,17 @@ export function project(text: string, options: Options = {}): Projection {
   const reading = readNotes(lines);
   const notes = options.publish ? reading.notes : reading.notes.filter((note): note is Note & { reference: Range } => note.reference !== undefined && !note.duplicate);
   const doctype = findDoctype(lines);
+  const formats = options.publish ? [] : otherFormats(lines, doctype, options.formats);
   const blocks = blocksOf(lines, options.blocks);
   const footnotes = options.footnotes
     ? readFootnotes(lines, reading.blocks.length > 0 ? reading : undefined).filter((footnote) => footnote.references.length > 0 && (!options.only || options.only.includes(footnote.label)))
     : [];
-  /** wholes are the lines of the definitions, of the comment of the format and of the blocks, which the clean text leaves out. */
+  /** wholes are the lines of the definitions, of the comments of the format and of the blocks, which the clean text leaves out. */
   const wholes = [
     ...notes.map((note) => [note.start.line, note.end.line]),
     ...footnotes.map(({ definition }) => [definition.first, definition.last]),
     ...(doctype ? [[doctype.start, doctype.end]] : []),
+    ...formats.map(({ first, last }) => [first, last]),
     ...blocks.map(({ first, last }) => [first, last]),
   ];
   /** blank tells whether a line is blank or left out, so that definitions that follow each other go as one. */
@@ -296,6 +329,9 @@ export function project(text: string, options: Options = {}): Projection {
   }
   if (doctype) {
     parts.push(block('doctype', doctype.start, doctype.end));
+  }
+  for (const { first, last } of formats) {
+    parts.push(block('format', first, last));
   }
   const listings = options.publish ? [] : findListings(lines);
   const captions = listings.length > 0 ? captionsOf(lines, findItems(lines), listings) : [];
@@ -577,9 +613,9 @@ const moved = (offset: number, kind: 'marker' | 'reference', start: number, end:
  * break, and the definitions of the notes after the outermost block of their references, in the order of the
  * references, and then the hidden definitions of the standard footnotes after the outermost block of their first
  * references; the anchors of the figures and tables stay at their text, the markers of other extensions as start
- * markers, the comments of the listings before their code blocks, and the links of the captions around their text while the text stays a caption; the comment of the format
- * stays at its place
- * at the top, and the blocks of other extensions go to the end of the file, in their order. A highlight whose text the edit replaces
+ * markers, the comments of the listings before their code blocks, and the links of the captions around their text while the text stays a caption; the comments of the format,
+ * also of the other tools, stay at their place
+ * at the top, in their order, and the blocks of other extensions go to the end of the file, in their order. A highlight whose text the edit replaces
  * becomes the new text; one whose text the edit deletes becomes a point, which the checks report.
  * @param projection - The projection of the file.
  * @param start - The offset of the start of the edit in the clean text.
@@ -731,8 +767,10 @@ export function rebuild(projection: Projection, start: number, end: number, inse
     }
     output.splice(end, 0, ...blocks.flatMap(({ first, last }, index) => [...(end > 0 || index > 0 ? [''] : []), ...lines.slice(first, last + 1)]));
   }
-  if (doctype) {
-    output.splice(frontMatterEnd(output), 0, ...lines.slice(doctype.start, doctype.end + 1), '');
+  // The comments of the format stay at the top, after the front matter, in their order.
+  const comments = [...(doctype ? [{ first: doctype.start, last: doctype.end }] : []), ...otherFormats(lines, doctype, projection.options.formats)].sort((a, b) => a.first - b.first);
+  if (comments.length > 0) {
+    output.splice(frontMatterEnd(output), 0, ...comments.flatMap(({ first, last }) => [...lines.slice(first, last + 1), '']));
   }
   return output.join('\n');
 }

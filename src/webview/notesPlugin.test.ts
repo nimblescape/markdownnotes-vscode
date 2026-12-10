@@ -264,6 +264,22 @@ describe('the guard of the notes', () => {
     expect(partsOf(editor.tiptap.state.doc).markers.size).toBe(2);
   });
 
+  it('keeps its own node for the comment of the format, and the editor hides the comment of another tool beside it (decision 89)', () => {
+    const course = '<!-- nimblescape-course v1.0.0 tutorial spec=https://github.com/nimblescape/course-vscode/blob/main/docs/format.md\nKeep this comment as it is.\n-->';
+    const readme = `${course}\n\n${text}`;
+    const editor = open(readme);
+    const names: string[] = [];
+    editor.tiptap.state.doc.forEach((node) => names.push(node.type.name));
+    expect(names.slice(0, 3)).toEqual(['formatComment', nodeNames.hidden, 'heading']);
+    expect(partsOf(editor.tiptap.state.doc).formats).toHaveLength(1);
+    expect(editor.getMarkdown()).toBe(readme);
+    // A deletion of everything keeps both comments in their order, and the notes.
+    const { view } = editor.tiptap;
+    view.dispatch(view.state.tr.delete(0, view.state.doc.content.size));
+    expect(editor.getMarkdown().startsWith(`${course}\n\n${doctype}\n`)).toBe(true);
+    expect(partsOf(editor.tiptap.state.doc).definitions.size).toBe(2);
+  });
+
   it('puts text typed at the start or the end of a highlight outside of it', () => {
     const editor = open(text);
     select(editor, positionOf(editor, 'change'));
