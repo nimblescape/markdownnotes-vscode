@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 /** The repository and the commit of nimblescape Markdown whose packages the extension uses. */
 const repository = 'https://github.com/nimblescape/markdown.git';
-const commit = 'f1f7a67c44c9d21885667b9541d709ae19992fce';
+const commit = '914f574ab59e89d57457d06d58e3f2c0c826bf7c';
 /** The packages that the extension uses, each with the packages of nimblescape Markdown that it depends on. */
 const packages = ['markdowntext', 'markdownrender', 'markdowneditor'];
 
