@@ -64,7 +64,7 @@
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "markdown-it": "^14.3.3",
     "markdown-it-emoji": "^2.0.2",
