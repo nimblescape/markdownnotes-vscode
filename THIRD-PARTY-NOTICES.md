@@ -42,10 +42,10 @@ package `@nimblescape/markdownnotes` holds none of them.
 | [@nimblescape/markdownrender](#nimblescapemarkdownrender) | 0.1.0 | MIT |
 | [markdown-it-footnote](#markdown-it-footnote) | 4.0.0 | MIT |
 | [markdown-it-task-lists](#markdown-it-task-lists) | 2.1.1 | ISC |
-| [@decimalturn/toml-patch](#decimalturntoml-patch) | 3.3.2 | MIT |
+| [@decimalturn/toml-patch](#decimalturntoml-patch) | 3.3.5 | MIT |
 | [jsonc-parser](#jsonc-parser) | 3.3.1 | MIT |
 | [yaml](#yaml) | 2.9.1 | ISC |
-| [@cfworker/json-schema](#cfworkerjson-schema) | 4.1.6 | MIT |
+| [@cfworker/json-schema](#cfworkerjson-schema) | 4.1.8 | MIT |
 | [diff](#diff) | 9.0.0 | BSD-3-Clause |
 
 | Package in `dist/visualEditor.js` and `dist/visualEditor.css` | Version | License |
@@ -98,12 +98,12 @@ package `@nimblescape/markdownnotes` holds none of them.
 | [punycode.js](#punycodejs) | 2.3.1 | MIT |
 | [markdown-it-footnote](#markdown-it-footnote) | 4.0.0 | MIT |
 | [markdown-it-task-lists](#markdown-it-task-lists) | 2.1.1 | ISC |
-| [@decimalturn/toml-patch](#decimalturntoml-patch) | 3.3.2 | MIT |
+| [@decimalturn/toml-patch](#decimalturntoml-patch) | 3.3.5 | MIT |
 | [jsonc-parser](#jsonc-parser) | 3.3.1 | MIT |
 | [yaml](#yaml) | 2.9.1 | ISC |
-| [@cfworker/json-schema](#cfworkerjson-schema) | 4.1.6 | MIT |
+| [@cfworker/json-schema](#cfworkerjson-schema) | 4.1.8 | MIT |
 | [diff](#diff) | 9.0.0 | BSD-3-Clause |
-| [prosemirror-markdown](#prosemirror-markdown) | 1.13.9 | MIT |
+| [prosemirror-markdown](#prosemirror-markdown) | 1.14.1 | MIT |
 | [ansi-regex](#ansi-regex) | 6.4.0 | MIT |
 | [strip-ansi](#strip-ansi) | 7.2.0 | MIT |
 | [get-east-asian-width](#get-east-asian-width) | 1.7.0 | MIT |
